@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis audiolibros</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0F2A2E">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#EEF3F1;--card:#fff;--ink:#12302F;--mute:#5E7A76;--acc:#E4573F;--line:#CFDCD8;--on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F2A2E;--card:#17393E;--ink:#EAF2EF;--mute:#8FB8AE;--acc:#FF7A66;--line:#2A5057;--on:#0F2A2E}}
+:root[data-theme="dark"]{--bg:#0F2A2E;--card:#17393E;--ink:#EAF2EF;--mute:#8FB8AE;--acc:#FF7A66;--line:#2A5057;--on:#0F2A2E}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;padding-bottom:170px}
+header,main{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px}
+h1{font-size:2rem;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+#count{color:var(--mute);margin:0 0 14px}
+.row{display:flex;gap:8px}
+input[type=search]{flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.add{padding:0 14px;border-radius:12px;border:0;background:var(--acc);color:var(--on);font-weight:600;display:flex;align-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.chip{white-space:nowrap;padding:7px 14px;border-radius:99px;border:1.5px solid var(--line);background:none}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding-bottom:20px}
+.book{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
+.book[aria-current=true]{border-color:var(--acc)}
+.cover{aspect-ratio:1/1.1;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;font-weight:800;font-size:1.05rem;line-height:1.1}
+.meta{padding:10px 12px 12px;font-size:.85rem;color:var(--mute)}
+.meta b{display:block;color:var(--ink);font-weight:600}
+.bar{height:4px;background:var(--line);margin-top:8px;border-radius:2px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:2px}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:40px 0}
+#player{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1.5px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+#player>div{max-width:760px;margin:0 auto}
+#now{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sub{font-size:.85rem;color:var(--mute);margin-bottom:6px}
+#seek{width:100%;accent-color:var(--acc)}
+.times{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+.ctl button{border:1.5px solid var(--line);background:none;border-radius:99px;padding:8px 14px}
+#play{background:var(--acc);color:var(--on);border:0;font-weight:800;padding:12px 26px;font-size:1.05rem}
+.tabs{display:flex;gap:8px;padding-top:4px;overflow-x:auto}
+.mut{color:var(--mute);font-size:.9rem}
+.pf{grid-column:1/-1;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.pf input,.pf select{padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.4rem;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;color:var(--mute);font-size:.85rem}
+.stats b{display:block;color:var(--ink);font-size:1.3rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mis audiolibros</h1>
+  <p id="count" aria-live="polite"></p>
+  <div class="tabs"><button class="chip" data-t="mine" aria-pressed="true">Mi biblioteca</button><button class="chip" data-t="ex" aria-pressed="false">Explorar en español</button><button class="chip" data-t="pf" aria-pressed="false">Perfil</button></div>
+  <div class="row">
+    <input id="q" type="search" placeholder="Buscar por título, autor o narrador" aria-label="Buscar en la biblioteca">
+    <label class="add" tabindex="0">Añadir<input id="file" type="file" accept="audio/*" hidden></label>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<main><div class="grid" id="grid"></div></main>
+
+<section id="player" aria-label="Reproductor"><div>
+  <div id="now">Elige un libro para empezar</div>
+  <div id="sub">&nbsp;</div>
+  <input id="seek" type="range" min="0" max="100" value="0" step="1" aria-label="Posición">
+  <div class="times"><span id="t1">0:00</span><span id="t2">0:00</span></div>
+  <div class="ctl">
+    <button id="back" aria-label="Retroceder 15 segundos">−15 s</button>
+    <button id="play">Reproducir</button>
+    <button id="fwd" aria-label="Avanzar 30 segundos">+30 s</button>
+    <button id="speed" aria-label="Velocidad">1×</button>
+    <button id="sleep" aria-label="Temporizador de sueño">Dormir</button>
+  </div>
+</div></section>
+<audio id="au"></audio>
+
+<script>
+var COLORS=["#C2410C","#0F766E","#6D28D9","#B91C1C","#1D4ED8","#4D7C0F","#A21CAF","#92400E"];
+var books=[
+ {id:"s1",title:"Don Quijote de la Mancha",author:"Miguel de Cervantes",narrator:"Voz de ejemplo",genre:"Clásicos",dur:3600*40},
+ {id:"s2",title:"Cien años de soledad",author:"Gabriel García Márquez",narrator:"Voz de ejemplo",genre:"Novela",dur:3600*14},
+ {id:"s3",title:"La sombra del viento",author:"Carlos Ruiz Zafón",narrator:"Voz de ejemplo",genre:"Misterio",dur:3600*17},
+ {id:"s4",title:"El principito",author:"Antoine de Saint-Exupéry",narrator:"Voz de ejemplo",genre:"Clásicos",dur:3600*2},
+ {id:"s5",title:"Sapiens",author:"Yuval Noah Harari",narrator:"Voz de ejemplo",genre:"Ensayo",dur:3600*15},
+ {id:"s6",title:"Rimas y leyendas",author:"Gustavo Adolfo Bécquer",narrator:"Voz de ejemplo",genre:"Poesía",dur:3600*6},
+ {id:"s7",title:"Crónica de una muerte anunciada",author:"Gabriel García Márquez",narrator:"Voz de ejemplo",genre:"Novela",dur:3600*4},
+ {id:"s8",title:"Pedro Páramo",author:"Juan Rulfo",narrator:"Voz de ejemplo",genre:"Novela",dur:3600*5}
+];
+var state={}, filter="Todos", query="", cur=null, playing=false, speed=1, tick=null;
+try{state=JSON.parse(localStorage.getItem("ab_state")||"{}")}catch(e){}
+function save(){try{localStorage.setItem("ab_state",JSON.stringify(state))}catch(e){}}
+function st(b){return state[b.id]||(state[b.id]={pos:0})}
+function status(b){var s=st(b),p=s.pos;if(b.ext){if(b.chapters&&(s.ci||0)>=b.chapters.length)return"Terminados";return p>0||s.ci?"Escuchando":"Pendientes"}return p>=b.dur-5?"Terminados":p>0?"Escuchando":"Pendientes"}
+function fmt(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(r).padStart(2,"0")}
+function norm(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+var $=function(i){return document.getElementById(i)};
+function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+function render(){
+  if(tab==="pf")return renderPf();
+  if(tab==="ex")return renderEx();
+  var q=norm(query);
+  var list=books.filter(function(b){
+    return(filter==="Todos"||status(b)===filter)&&(!q||norm(b.title+" "+b.author+" "+b.narrator).indexOf(q)>-1)});
+  $("count").textContent=(list.length===books.length?books.length:list.length+" de "+books.length)+(books.length===1?" libro":" libros");
+  var names=["Todos","Escuchando","Pendientes","Terminados"];
+  $("chips").innerHTML=names.map(function(n){
+    var c=n==="Todos"?books.length:books.filter(function(b){return status(b)===n}).length;
+    return'<button class="chip" data-f="'+n+'" aria-pressed="'+(filter===n)+'">'+n+" "+c+"</button>"}).join("");
+  $("grid").innerHTML=list.length?list.map(function(b){
+    var i=books.indexOf(b),pct=b.ext&&b.chapters?(st(b).ci||0)/b.chapters.length*100:Math.min(100,st(b).pos/b.dur*100);
+    return'<button class="book" data-id="'+b.id+'" aria-current="'+(cur&&cur.id===b.id)+'"><div class="cover" style="background:'+COLORS[i%COLORS.length]+'">'+esc(b.title)+'</div><div class="meta"><b>'+esc(b.author)+'</b>'+esc(b.genre)+(b.ext?"":" · "+fmt(b.dur))+'<div class="bar"><i style="width:'+pct+'%"></i></div></div></button>'}).join(""):
+    '<div class="empty">No hay libros que coincidan. Prueba otra búsqueda o añade uno.</div>';
+}
+
+function load(b){
+  stop();cur=b;
+  var au=$("au");
+  if(b.url){au.src=b.url;au.currentTime=st(b).pos}else{au.removeAttribute("src")}
+  $("now").textContent=b.title;$("sub").textContent=b.author+(b.url?"":" · modo de demostración, sin audio");
+  msMeta(b);$("seek").max=b.dur;sync();render();
+}
+function sync(){
+  if(!cur)return;var p=st(cur).pos;
+  msPos(p);$("seek").value=p;$("t1").textContent=fmt(p);$("t2").textContent="-"+fmt(cur.dur-p);
+}
+function pos(){return cur.url?$("au").currentTime:st(cur).pos}
+function setPos(p){
+  p=Math.min(cur.dur,Math.max(0,p));st(cur).pos=p;
+  if(cur.url)$("au").currentTime=p;sync();save()}
+function play(){
+  if(!cur)return;playing=true;msState("playing");$("play").textContent="Pausar";
+  if(cur.url){$("au").playbackRate=speed;$("au").play()}
+  else{tick=setInterval(function(){setPos(st(cur).pos+speed*30);if(st(cur).pos>=cur.dur)stop();render()},1000)}
+}
+function stop(){
+  playing=false;msState("paused");$("play").textContent="Reproducir";clearInterval(tick);
+  try{$("au").pause()}catch(e){}save();if(cur)render()}
+
+$("au").addEventListener("timeupdate",function(){if(cur&&cur.url){st(cur).pos=this.currentTime;sync()}});
+$("au").addEventListener("ended",function(){if(!cur)return;var s=st(cur),sc=sleepChap;
+  if(cur.chapters){s.ci=(s.ci||0)+1;s.pos=0;save();if(s.ci<cur.chapters.length){
+    if(sc){clearSleep();var b=cur;b.url=b.chapters[s.ci].u;b.dur=b.chapters[s.ci].len;load(b);return}
+    startBook(cur);return}}
+  clearSleep();setPos(cur.dur);stop()});
+$("au").addEventListener("loadedmetadata",function(){
+  if(cur&&cur.url&&isFinite(this.duration)){cur.dur=this.duration;$("seek").max=cur.dur;sync();render()}});
+$("grid").addEventListener("click",function(e){
+  var el=e.target.closest(".book");if(!el)return;
+  if(tab==="ex"){addEx(ex.items[+el.dataset.ex]);return}
+  openBook(books.filter(function(x){return x.id===el.dataset.id})[0])});
+$("chips").addEventListener("click",function(e){var f=e.target.dataset.f;if(f){filter=f;render()}});
+$("q").addEventListener("input",function(){query=this.value;if(tab==="ex"){clearTimeout(dt);dt=setTimeout(exSearch,500)}else render()});
+document.querySelector(".tabs").addEventListener("click",function(e){var t=e.target.dataset.t;if(!t)return;tab=t;setTabs();if(t==="ex")exSearch();else render()});
+$("play").onclick=function(){if(!cur)return;playing?stop():play()};
+$("back").onclick=function(){if(cur)setPos(pos()-15)};
+$("fwd").onclick=function(){if(cur)setPos(pos()+30)};
+$("seek").addEventListener("input",function(){if(cur)setPos(+this.value)});
+$("speed").onclick=function(){
+  var s=[1,1.25,1.5,2,0.75];speed=s[(s.indexOf(speed)+1)%s.length];this.textContent=speed+"×";
+  if(cur&&cur.url)$("au").playbackRate=speed};
+$("file").addEventListener("change",function(){
+  var f=this.files[0];if(!f)return;
+  var name=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ");
+  books.unshift({id:"u"+Date.now(),title:name,author:"Autor sin indicar",narrator:"Sin indicar",genre:"Mis archivos",dur:1,url:URL.createObjectURL(f)});
+  window.onUpload&&window.onUpload(f,books[0]);render();load(books[0]);play();this.value=""});
+
+/* Explorar: fuente externa en español (archive.org). Para usar un intermediario en Cloudflare, cambia ARCHIVE por su dirección. */
+var DL="https://archive.org/download/",ARCHIVE="/api/archive",tab="mine",ex={items:[],total:0,err:"",demo:false,loading:false},dt;
+var DEMO=["Marina|Carlos Ruiz Zafón","La Regenta|Leopoldo Alas «Clarín»","Fortunata y Jacinta|Benito Pérez Galdós","Platero y yo|Juan Ramón Jiménez","Don Juan Tenorio|José Zorrilla"].map(function(s,i){var p=s.split("|");return{id:"demo"+i,title:p[0],author:p[1],demo:true}});
+function setTabs(){
+  document.querySelectorAll(".tabs button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.t===tab)});
+  $("q").placeholder=tab==="ex"?"Buscar audiolibros en español":"Buscar por título, autor o narrador";$("q").value="";query="";document.querySelector(".row").style.display=tab==="pf"?"none":""}
+function renderEx(){
+  var n=ex.items.length;
+  $("count").textContent=ex.loading?"Buscando…":(ex.demo?n+" ejemplos de demostración":(ex.total||n)+" resultados en español");
+  $("chips").innerHTML=ex.err?'<span style="color:var(--mute)">'+esc(ex.err)+"</span>":"";
+  $("grid").innerHTML=n?ex.items.map(function(b,i){
+    var have=books.some(function(x){return x.id===b.id});
+    return'<button class="book" data-ex="'+i+'"><div class="cover" style="background:'+COLORS[i%COLORS.length]+'">'+esc(b.title)+'</div><div class="meta"><b>'+esc(b.author)+"</b>"+(have?"En tu biblioteca":"Añadir y escuchar")+"</div></button>"}).join(""):'<div class="empty">Sin resultados. Prueba otro título o autor.</div>'}
+function exSearch(){
+  var t=query.trim().replace(/["():\[\]]/g," ").trim();
+  var q="collection:librivoxaudio AND language:(Spanish OR spa)"+(t?" AND (title:("+t+") OR creator:("+t+"))":"");
+  ex.loading=true;ex.err="";renderEx();
+  fetch(ARCHIVE+"/advancedsearch.php?q="+encodeURIComponent(q)+"&fl[]=identifier&fl[]=title&fl[]=creator&rows=24&output=json&sort[]="+encodeURIComponent("downloads desc"))
+  .then(function(r){return r.json()}).then(function(d){
+    ex.items=d.response.docs.map(function(x){return{id:x.identifier,title:x.title,author:[].concat(x.creator||"Autor sin indicar")[0],genre:"LibriVox",narrator:"LibriVox",ext:true}});
+    ex.total=d.response.numFound;ex.demo=false;ex.loading=false;renderEx()})
+  .catch(function(){
+    var n=norm(query);ex.loading=false;ex.demo=true;ex.total=0;
+    ex.err="Sin conexión con archive.org desde esta vista previa. Se muestran ejemplos.";
+    ex.items=DEMO.filter(function(b){return !n||norm(b.title+" "+b.author).indexOf(n)>-1});renderEx()})}
+function saveExt(){try{localStorage.setItem("ab_ext",JSON.stringify(books.filter(function(b){return b.ext}).map(function(b){return{id:b.id,title:b.title,author:b.author,genre:b.genre,narrator:b.narrator,ext:true,dur:1,chapters:b.chapters}})))}catch(e){}}
+function addEx(it){
+  var b=books.filter(function(x){return x.id===it.id})[0];
+  if(!b){b=it.demo?{id:it.id,title:it.title,author:it.author,narrator:"Demostración",genre:"Demostración",dur:3600*5}:it;b.dur=b.dur||1;books.push(b);saveExt()}
+  tab="mine";setTabs();render();openBook(b)}
+function openBook(b){
+  if(!b.ext||b.chapters)return startBook(b);
+  $("now").textContent="Cargando "+b.title+"…";
+  fetch(ARCHIVE+"/metadata/"+b.id).then(function(r){return r.json()}).then(function(d){
+    var m=d.files.filter(function(f){return /\.mp3$/i.test(f.name)}),v=m.filter(function(f){return f.format==="VBR MP3"});
+    b.chapters=(v.length?v:m).map(function(f){return{u:DL+b.id+"/"+encodeURIComponent(f.name),len:parseFloat(f.length)||1}});
+    if(!b.chapters.length)throw 0;saveExt();startBook(b)})
+  .catch(function(){$("now").textContent="No se pudo cargar este libro"})}
+function startBook(b){
+  if(b.chapters){var s=st(b);s.ci=s.ci||0;b.url=b.chapters[s.ci].u;b.dur=b.chapters[s.ci].len}
+  load(b);play()}
+try{JSON.parse(localStorage.getItem("ab_ext")||"[]").forEach(function(b){books.push(b)})}catch(e){}
+render();
+function msState(s){if("mediaSession" in navigator)navigator.mediaSession.playbackState=s}
+function msMeta(b){if(!("mediaSession" in navigator)||!window.MediaMetadata)return;
+  navigator.mediaSession.metadata=new MediaMetadata({title:b.title,artist:b.author,album:"Mis audiolibros",artwork:[{src:"icon-512.png",sizes:"512x512",type:"image/png"}]})}
+function msPos(p){try{if(cur&&cur.dur>1&&p<=cur.dur&&"setPositionState" in navigator.mediaSession)navigator.mediaSession.setPositionState({duration:cur.dur,playbackRate:speed,position:p})}catch(e){}}
+if("mediaSession" in navigator){var MS=navigator.mediaSession;
+  [["play",function(){if(cur&&!playing)play()}],["pause",function(){if(playing)stop()}],
+   ["seekbackward",function(){if(cur)setPos(pos()-15)}],["seekforward",function(){if(cur)setPos(pos()+30)}],
+   ["seekto",function(d){if(cur&&d.seekTime!=null)setPos(d.seekTime)}]
+  ].forEach(function(a){try{MS.setActionHandler(a[0],a[1])}catch(e){}})}
+var SLEEP=[0,15,30,45,60,"cap"],sleepI=0,sleepEnd=0,sleepChap=false,sleepTick=null;
+function clearSleep(){sleepI=0;sleepEnd=0;sleepChap=false;clearInterval(sleepTick);$("au").volume=1;$("sleep").textContent="Dormir"}
+$("sleep").onclick=function(){
+  sleepI=(sleepI+1)%SLEEP.length;var o=SLEEP[sleepI];
+  clearInterval(sleepTick);sleepChap=false;sleepEnd=0;$("au").volume=1;
+  if(o===0){this.textContent="Dormir";return}
+  if(o==="cap"){sleepChap=true;this.textContent="Fin del capítulo";return}
+  sleepEnd=Date.now()+o*60000;
+  sleepTick=setInterval(function(){var r=Math.ceil((sleepEnd-Date.now())/1000);
+    if(r<=0){clearSleep();stop();return}
+    if(r<=10)$("au").volume=r/10;
+    $("sleep").textContent="Dormir "+fmt(r)},1000);
+  this.textContent="Dormir "+fmt(o*60)};
+var me=null,authApi=null,fbOn=false;
+var ERR={"auth/invalid-credential":"Correo o contraseña incorrectos.","auth/email-already-in-use":"Ese correo ya tiene cuenta. Usa Entrar.","auth/weak-password":"La contraseña debe tener al menos 6 caracteres.","auth/invalid-email":"Escribe un correo válido.","auth/missing-password":"Escribe tu contraseña.","auth/popup-closed-by-user":"Se cerró la ventana de Google.","auth/operation-not-allowed":"Este método de acceso no está activado en Firebase."};
+function listened(){var t=0;books.forEach(function(b){var s=st(b);
+  if(b.ext&&b.chapters){var c=Math.min(s.ci||0,b.chapters.length);for(var i=0;i<c;i++)t+=b.chapters[i].len;if(c<b.chapters.length)t+=s.pos}
+  else t+=Math.min(s.pos,b.dur)});return t}
+function renderPf(){
+  $("count").textContent="Tu perfil";$("chips").innerHTML="";var h;
+  if(!fbOn)h='<div class="pf"><b>Cuentas sin activar</b><span class="mut">Pega la configuración de Firebase en firebase-config.js para activar el inicio de sesión.</span></div>';
+  else if(!me)h='<div class="empty">Conectando…</div>';
+  else if(me.anon)h='<div class="pf"><b>Inicia sesión para guardar tu biblioteca en tu cuenta</b>'+
+    '<button class="add" style="padding:12px;justify-content:center" data-act="google">Continuar con Google</button>'+
+    '<input id="pf-email" type="email" placeholder="Correo" autocomplete="email">'+
+    '<input id="pf-pass" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password">'+
+    '<div class="row"><button class="chip" style="flex:1" data-act="in">Entrar</button><button class="chip" style="flex:1" data-act="up">Crear cuenta</button></div>'+
+    '<span id="pf-msg" class="mut">Al crear una cuenta o entrar con Google conservas tu biblioteca actual. Si entras a una cuenta que ya existe, verás la biblioteca de esa cuenta.</span></div>';
+  else{
+    var fin=books.filter(function(b){return status(b)==="Terminados"}).length;
+    var hrs=(listened()/3600).toLocaleString("es",{maximumFractionDigits:1});
+    var ini=esc((me.name||me.email||"?").charAt(0).toUpperCase());
+    var sp=[0.75,1,1.25,1.5,2].map(function(x){return'<option value="'+x+'"'+(x===speed?" selected":"")+">"+x+"×</option>"}).join("");
+    h='<div class="pf"><div class="row" style="align-items:center;gap:12px">'+
+      (me.photo?'<img class="avatar" referrerpolicy="no-referrer" alt="" src="'+esc(me.photo)+'">':'<div class="avatar">'+ini+"</div>")+
+      '<div><b>'+esc(me.name||"Sin nombre")+'</b><div class="mut">'+esc(me.email)+"</div></div></div>"+
+      '<div class="stats"><div><b>'+books.length+"</b>libros</div><div><b>"+fin+"</b>terminados</div><div><b>"+hrs+" h</b>escuchadas</div></div>"+
+      '<label class="mut">Nombre</label><input id="pf-name" value="'+esc(me.name||"")+'" placeholder="Tu nombre">'+
+      '<label class="mut">Velocidad habitual</label><select id="pf-speed">'+sp+"</select>"+
+      '<button class="add" style="padding:12px;justify-content:center" data-act="save">Guardar cambios</button>'+
+      '<button class="chip" data-act="out">Cerrar sesión</button><span id="pf-msg" class="mut"></span></div>'}
+  $("grid").innerHTML=h}
+function pfMsg(t){var m=$("pf-msg");if(m)m.textContent=t}
+function pfAct(a){
+  if(!authApi)return;var v=function(i){var e=$(i);return e?e.value.trim():""},p;
+  if(a==="google")p=authApi.google();
+  else if(a==="in")p=authApi.emailIn(v("pf-email"),v("pf-pass"));
+  else if(a==="up")p=authApi.emailUp(v("pf-email"),v("pf-pass"));
+  else if(a==="out")p=authApi.out();
+  else if(a==="save")p=authApi.saveProfile({name:v("pf-name"),speed:+$("pf-speed").value}).then(function(){pfMsg("Cambios guardados")});
+  if(p)p.catch(function(e){pfMsg(ERR[e&&e.code]||"No se pudo completar. Inténtalo de nuevo.")})}
+$("grid").addEventListener("click",function(e){var a=e.target.dataset.act;if(a)pfAct(a)});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+<script type="module" src="sync.js"></script>
+</body>
+</html>
