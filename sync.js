@@ -38,6 +38,8 @@ async function start(){
     }
     const prov=(user.providerData&&user.providerData[0])||{};
     let p={};
+    const mk=()=>({uid,anon:user.isAnonymous,name:p.name||user.displayName||prov.displayName||'',email:user.email||prov.email||'',photo:user.photoURL||prov.photoURL||''});
+    window.me=mk();window.authErr=null;window.dbErr=null;render();
     try{
       const [snap,ps,pf]=await Promise.all([F.getDocs(bk()),F.getDoc(pg()),F.getDoc(pr())]);
       if(uid!==user.uid)return;
@@ -49,13 +51,12 @@ async function start(){
         books.forEach(b=>{if(b.remote&&du[b.id])b.dur=du[b.id]});
       }
       if(pf.exists())p=pf.data();
-    }catch(e){console.error('Carga',e)}
+    }catch(e){console.error('Carga',e);window.dbErr=e.code||'error'}
     if(p.speed){window.speed=p.speed;$('speed').textContent=p.speed+'×'}
-    window.me={uid,anon:user.isAnonymous,name:p.name||user.displayName||prov.displayName||'',email:user.email||prov.email||'',photo:user.photoURL||prov.photoURL||''};
-    render();
+    window.me=mk();render();
   }
   const reattach=async()=>{await pushBooks();await pushProgress();await auth.currentUser.reload();await attach(auth.currentUser)};
-  A.onAuthStateChanged(auth,u=>{if(u)attach(u);else A.signInAnonymously(auth).catch(e=>console.error('Auth anónima',e))});
+  A.onAuthStateChanged(auth,u=>{if(u)attach(u);else A.signInAnonymously(auth).catch(e=>{console.error('Auth anónima',e);window.authErr=e.code||'error';if(window.tab==='pf')render()})});
   window.authApi={
     google:async()=>{
       const pv=new A.GoogleAuthProvider(),u=auth.currentUser;

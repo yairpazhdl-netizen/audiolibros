@@ -247,7 +247,7 @@ function listened(){var t=0;books.forEach(function(b){var s=st(b);
 function renderPf(){
   $("count").textContent="Tu perfil";$("chips").innerHTML="";var h;
   if(!fbOn)h='<div class="pf"><b>Cuentas sin activar</b><span class="mut">Pega la configuración de Firebase en firebase-config.js para activar el inicio de sesión.</span></div>';
-  else if(!me)h='<div class="empty">Conectando…</div>';
+  else if(!me)h=window.authErr?'<div class="pf"><b>No se pudo conectar con tu cuenta</b><span class="mut">Código: '+esc(window.authErr)+'. Revisa en Firebase, en Authentication, que hayas pulsado Comenzar y que el acceso Anónimo esté activado.</span></div>':'<div class="empty">Conectando…</div>';
   else if(me.anon)h='<div class="pf"><b>Inicia sesión para guardar tu biblioteca en tu cuenta</b>'+
     '<button class="add" style="padding:12px;justify-content:center" data-act="google">Continuar con Google</button>'+
     '<input id="pf-email" type="email" placeholder="Correo" autocomplete="email">'+
@@ -267,6 +267,7 @@ function renderPf(){
       '<label class="mut">Velocidad habitual</label><select id="pf-speed">'+sp+"</select>"+
       '<button class="add" style="padding:12px;justify-content:center" data-act="save">Guardar cambios</button>'+
       '<button class="chip" data-act="out">Cerrar sesión</button><span id="pf-msg" class="mut"></span></div>'}
+  if(fbOn&&me&&window.dbErr)h='<div class="pf"><b>No se pudo cargar tu biblioteca de la nube</b><span class="mut">Código: '+esc(window.dbErr)+'. Revisa que Firestore esté creado y que las reglas estén publicadas.</span></div>'+h;
   $("grid").innerHTML=h}
 function pfMsg(t){var m=$("pf-msg");if(m)m.textContent=t}
 function pfAct(a){
